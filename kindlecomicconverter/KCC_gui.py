@@ -194,6 +194,9 @@ class Icons:
         self.fanatical = QIcon()
         self.fanatical.addPixmap(QPixmap(":/Brand/icons/fanatical.png"), QIcon.Mode.Normal, QIcon.State.Off)
 
+        self.youtube = QIcon()
+        self.youtube.addPixmap(QPixmap(":/Brand/icons/yt_icon_red_digital.png"), QIcon.Mode.Normal, QIcon.State.Off)
+
 
 class VersionThread(QThread):
     def __init__(self, startNumber2):
@@ -1585,6 +1588,8 @@ class KCCGUI(QObject, KCC_ui.Ui_mainWindow):
         settings_key = 'kcc10'
         if Version(qVersion()) <= Version('6.4.3'):
             settings_key += '-legacy'
+        elif Version(qVersion()) >= Version('6.12.0'):
+            settings_key += '-qt6.12'
         self.settings = QSettings('ciromattia', settings_key)
         self.language = str(self.settings.value('language', i18n.DEFAULT_LANGUAGE))
         self.language = i18n.apply_language(self.language)
