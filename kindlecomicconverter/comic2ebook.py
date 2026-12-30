@@ -153,12 +153,25 @@ def buildHTML(path, imgfile, imgfilepath, imgfile2=None):
                   "<body style=\"" + additionalStyle + "\">\n",
                   "<div style=\"text-align:center;\">\n",
     ])
+    top_style = ""
+    bottom_style = 'style="top: 1920px"'
     if options.iskindle:
         # this display none div fixes formatting issues with virtual panel mode, for some reason
         f.write('<div style="display:none;">.</div>\n')
-    f.write(f'<img width="{imgsize[0]}" height="{imgsize[1]}" src="{"../" * backref}Images/{postfix}{imgfile}"/>\n')
+
+        if imgsizeframe[0] < deviceres[0] and imgsizeframe[1] < deviceres[1]:
+            pass
+        elif imgsizeframe[0] < deviceres[0]:
+            pass
+        elif imgsizeframe[1] < deviceres[1]:
+            top_margin = (deviceres[1] - imgsizeframe[1]) // 2
+            top_style = f'style="top: {top_margin}px"'
+            bottom_style = f'style="top: {top_margin + 1920}px"'
+        else:
+            pass
+    f.write(f'<img {top_style} width="{imgsize[0]}" height="{imgsize[1]}" src="{"../" * backref}Images/{postfix}{imgfile}"/>\n')
     if imgfile2:
-        f.write(f'<img style="top: 1920px" width="{imgsize2[0]}" height="{imgsize2[1]}" src="{"../" * backref}Images/{postfix}{imgfile2}"/>\n')
+        f.write(f'<img {bottom_style} width="{imgsize2[0]}" height="{imgsize2[1]}" src="{"../" * backref}Images/{postfix}{imgfile2}"/>\n')
     f.write("</div>\n")
     if options.iskindle and options.panelview:
         if options.autoscale:
@@ -901,10 +914,14 @@ def mupdf_pdf_process_pages_parallel(filename, output_dir, target_width, target_
 
     if not render:
         print('PDF input can also use legacy extract option if you have any problems')
-        if GUI:
-            GUI.addMessage.emit('PDF input can also use legacy extract option if you have any problems'
-                                , 'info', False)
-            GUI.addMessage.emit('', '', False)
+        try:
+            if GUI:
+                GUI.addMessage.emit('PDF input can also use legacy extract option if you have any problems'
+                                    , 'info', False)
+                GUI.addMessage.emit('', '', False)
+        except Exception as e:
+            print(e)
+            pass
 
     # make vectors of arguments for the processes
     vectors = [(i, cpu, filename, output_dir, target_width, target_height, pdfwidth) for i in range(cpu)]
@@ -1511,7 +1528,7 @@ def makeParser():
                                    " [Default=100MB for webtoon and 400MB for others]")
 
     output_options.add_argument("-o", "--output", action="store", dest="output", default=None,
-                                help="Output generated file to specified directory or file")
+                                help="Directory for the generated file. To set the file name, use --filename.")
     output_options.add_argument("-t", "--title", action="store", dest="title", default="defaulttitle",
                                 help="Comic title [Default=filename or directory name]")
     output_options.add_argument("--filename", action="store", dest="filename", default="",

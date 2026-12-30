@@ -267,13 +267,15 @@ class VersionThread(QThread):
                         icon = 'fanatical'
                     if category == 'kofi':
                         icon = 'kofi'
+                    if payload.get('icon'):
+                        icon = payload.get('icon')
+                    title = payload.get('title')
                     message = f"{payload.get('name')}"
                     link = payload.get('link')
-                    if link:
-                        for allowed_link in link_allowlist:
-                            if link.startswith(allowed_link):
-                                message = '<a href="{}"><b>{}</b></a>'.format(payload.get('link'), payload.get('name'))
-                                break
+                    if title and link:
+                        message = f'<a href="{link}"><b>{title}:</b></a> {message}'
+                    elif link:
+                        message = '<a href="{}"><b>{}</b></a>'.format(payload.get('link'), payload.get('name'))
                     if payload.get('showDeadline'):
                         message += f': {time_left}'
                     if category == 'humbleBundles':
@@ -799,6 +801,15 @@ class KCCGUI(QObject, KCC_ui.Ui_mainWindow):
             # Make sure that we don't consider any system message as job to do
             if GUI.jobList.item(i).icon().isNull():
                 currentJobs.append(str(GUI.jobList.item(i).text()))
+        if not currentJobs:
+            video_text = self.tr('YouTube Video tutorial')
+            messages = [
+                self.tr('You must add at least 1 file to use label spreads feature.'),
+                self.tr('It may be a good idea to practice with a single file first.'),
+                f'<a href="https://youtu.be/kfIX67f7Aqk?si=9tYdCp6TkP1c8Eo-">{video_text}</a>',
+            ]
+            messages = "".join([f"<p>{m}</p>" for m in messages])
+            MW.showDialog.emit(messages, 'info')
         for job in currentJobs:
             images = []
             spreads = []
@@ -933,7 +944,12 @@ class KCCGUI(QObject, KCC_ui.Ui_mainWindow):
 
     def openHumble(self):
         # noinspection PyCallByClass
-        QDesktopServices.openUrl(QUrl('https://humblebundleinc.sjv.io/3JaR3A'))
+        referral_links = {
+            'Humble Bundle Books Referral': 'https://humblebundleinc.sjv.io/xL6Zv1',
+            'Humble Bundle Video Games Referral': 'https://humblebundleinc.sjv.io/enVE41',
+            'Mint Mobile Referral: $15 a month for 6 GB': 'https://my.mintmobile.com/refer/Cm3Fg-y',
+        }
+        MW.showDialog.emit(''.join(f'<p><a href={v}>{k}</a></p>' for k, v in referral_links.items()), 'info')
 
     def toggleExpert(self):
         # noinspection PyCallByClass
@@ -1354,7 +1370,10 @@ class KCCGUI(QObject, KCC_ui.Ui_mainWindow):
         if args:
             translated = i18n.tr_arg(translated, *args)
         if icon != '':
-            icon = getattr(self.icons, icon)
+            try:
+                icon = getattr(self.icons, icon)
+            except Exception:
+                icon = getattr(self.icons, 'info')
             item = QListWidgetItem(icon, '   ' + self.stripTags(translated))
         else:
             item = QListWidgetItem('   ' + self.stripTags(translated))
@@ -1393,6 +1412,8 @@ class KCCGUI(QObject, KCC_ui.Ui_mainWindow):
             message = i18n.tr_arg(message, *args)
         if kind == 'error':
             QMessageBox.critical(MW, self.tr('KCC - Error'), message, QMessageBox.StandardButton.Ok)
+        elif kind == 'info':
+            QMessageBox.information(MW, self.tr('KCC - Info'), message, QMessageBox.StandardButton.Ok)
         elif kind == 'question':
             GUI.versionCheck.setAnswer(QMessageBox.question(MW, self.tr('KCC - Question'), message,
                                                                       QMessageBox.Yes,
